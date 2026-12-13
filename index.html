@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f12">
+<title>ভিডিও প্লেয়ার</title>
+<meta name="claude:search" content="A media player app for local videos with a library screen, thumbnails, a mini player bar that keeps playing when you press back, and a full-screen player with a back button. It supports playlists, shuffle and repeat, playback speed, subtitles from SRT or VTT files with size and sync, A-B loop, sleep timer, video filters, volume boost, resume position, and swipe gestures for seek, volume and brightness. It remembers chosen folders and rescans them for new videos, groups videos by folder, and has big next and previous buttons. It has a settings screen with reset options, background and screen-off playback with lock-screen controls, an audio-only cover-art mode and keep-screen-awake. Bengali interface, styled like Spotify or a phone gallery player.">
+<style>
+:root{--bg:#f4f5f8;--card:#fff;--text:#16181d;--muted:#6b7280;--line:#e3e6ec;--accent:#e5484d;--accent2:#c93a3f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0f12;--card:#181a20;--text:#eceef2;--muted:#9097a3;--line:#262932}}
+:root[data-theme="dark"]{--bg:#0e0f12;--card:#181a20;--text:#eceef2;--muted:#9097a3;--line:#262932}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--card);z-index:10}
+button{font-family:inherit}
+.ab{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;display:flex;justify-content:space-between;align-items:center;padding:8px 8px 8px 18px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:1.2rem;margin:0}
+.ic{background:none;border:0;color:inherit;font-size:1.25rem;width:44px;height:44px;border-radius:50%;cursor:pointer}
+.ic:hover,.ic:active{background:rgba(127,127,127,.2)}
+.lib{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:720px;margin:0 auto;padding:12px 14px}
+.search{width:100%;padding:11px 16px;border:1px solid var(--line);border-radius:24px;background:var(--card);color:var(--text);font:inherit;font-size:.95rem;-webkit-user-select:text;user-select:text;outline:none}
+.search:focus{border-color:var(--accent)}
+.acts{display:flex;gap:8px;margin:12px 0}
+.btn{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:22px;padding:9px 16px;font-size:.9rem;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:hover{border-color:var(--accent)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;cursor:pointer}
+li:hover,li.cur{background:var(--card)}
+li.drag{opacity:.4}li.ov{box-shadow:0 -2px 0 var(--accent)}
+.th{position:relative;flex:none;width:112px;height:63px;border-radius:10px;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.5rem;font-weight:700;overflow:hidden}
+.th .d{position:absolute;right:4px;bottom:3px;background:rgba(0,0,0,.72);color:#fff;font-size:.68rem;padding:0 5px;border-radius:4px;font-weight:400}
+.th .pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4)}
+.eq{display:flex;gap:3px;align-items:flex-end;height:18px}
+.eq i{width:4px;height:6px;background:#fff;border-radius:2px;animation:eq .9s ease-in-out infinite;animation-play-state:paused}
+body.playing .eq i{animation-play-state:running}
+.eq i:nth-child(2){animation-delay:.25s}.eq i:nth-child(3){animation-delay:.5s}
+@keyframes eq{0%,100%{height:4px}50%{height:18px}}
+.mt{flex:1;min-width:0}
+.t{font-size:.95rem;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+li.cur .t{color:var(--accent)}
+.s{font-size:.78rem;color:var(--muted);margin-top:2px}
+.x{background:none;border:0;color:var(--muted);font-size:1rem;width:36px;height:36px;border-radius:50%;cursor:pointer;flex:none}
+.x:hover{color:var(--accent)}
+.empty{text-align:center;color:var(--muted);padding:64px 16px}
+.empty .big{font-size:3.4rem}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:8;width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:1.9rem;box-shadow:0 6px 18px rgba(0,0,0,.32);cursor:pointer}
+body.hasmini .fab{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+.mini{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:8;display:none;align-items:center;gap:10px;padding:8px 8px 10px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 22px rgba(0,0,0,.28);cursor:pointer;overflow:hidden;max-width:700px;margin:0 auto}
+body.hasmini .mini{display:flex}
+.mini .th{width:64px;height:36px;border-radius:8px}
+.mini .t{-webkit-line-clamp:1}
+.mprog{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);width:0}
+
+/* প্লেয়ার স্ক্রিন */
+.pv{position:fixed;inset:0;z-index:20;background:#000;color:#eceef2;transform:translateY(100%);transition:transform .28s ease;pointer-events:none}
+.pv.open{transform:none;pointer-events:auto}
+.stage{position:absolute;inset:0;background:#000;touch-action:none}
+video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
+video::cue{font-size:1.2em;background:rgba(0,0,0,.7);color:#fff}
+.top{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 28px;background:linear-gradient(rgba(0,0,0,.85),transparent);transition:opacity .25s}
+.ttl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.back{font-size:1.6rem;color:#fff}
+.bar{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:32px 14px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.92));transition:opacity .25s}
+.pv.idle .top,.pv.idle .bar{opacity:0;pointer-events:none}
+.pv.idle .stage{cursor:none}
+.seek{display:flex;align-items:center;gap:10px;font-size:.8rem;font-variant-numeric:tabular-nums}
+input[type=range]{accent-color:var(--accent);cursor:pointer}
+#seek{flex:1;min-width:0}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-top:4px}
+.row .sp{flex:1}
+.ib{background:transparent;border:0;color:#eceef2;font-size:1.05rem;padding:7px 9px;border-radius:8px;cursor:pointer}
+.ib:hover{background:rgba(255,255,255,.14)}
+.ib.on{color:var(--accent)}
+.ib.big{font-size:1.5rem;padding:4px 12px}
+select{background:#1d1f25;color:#eceef2;border:1px solid #363a46;border-radius:6px;padding:5px 6px;font:inherit;font-size:.85rem}
+#vol{width:80px}
+@media (max-width:560px){#vol{display:none}}
+.toast{position:absolute;top:calc(74px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;padding:6px 16px;border-radius:20px;font-size:.95rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5;white-space:nowrap}
+.toast.show{opacity:1}
+.panel{position:absolute;right:10px;top:calc(64px + env(safe-area-inset-top,0px));width:min(310px,calc(100% - 20px));max-height:calc(100% - 200px);overflow:auto;background:rgba(15,16,20,.95);border:1px solid #2b2e38;border-radius:12px;padding:6px 14px 14px;font-size:.85rem;display:none;z-index:6}
+.panel.open{display:block}
+.panel label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0}
+.panel input[type=range]{width:120px}
+.panel h4{margin:12px 0 2px;font-size:.78rem;color:#9aa1ad;font-weight:600}
+.panel .btn{width:100%;margin-top:6px;background:#1d1f25;color:#eceef2;border-color:#363a46}
+.sv{position:fixed;inset:0;z-index:21;background:var(--bg);color:var(--text);transform:translateX(100%);transition:transform .28s ease;pointer-events:none;overflow-y:auto;padding-top:env(safe-area-inset-top,0px)}
+.sv.open{transform:none;pointer-events:auto}
+.sv .ab{top:0;padding-left:8px;gap:4px;justify-content:flex-start}
+.sv .ab .back{color:var(--text)}
+.set{max-width:720px;margin:0 auto;padding:6px 14px calc(40px + env(safe-area-inset-bottom,0px))}
+.set h3{font-size:.8rem;color:var(--muted);margin:20px 4px 6px;font-weight:600}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line);font-size:.95rem}
+.rw:last-child{border-bottom:0}
+.rw small,.rbtn small{display:block;color:var(--muted);font-size:.78rem}
+.rw select{background:var(--bg);color:var(--text);border-color:var(--line)}
+.sw{-webkit-appearance:none;appearance:none;width:46px;height:26px;border-radius:13px;background:#8a8f9a;position:relative;cursor:pointer;flex:none;transition:background .2s;border:0;margin:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw:checked{background:var(--accent)}
+.sw:checked::after{transform:translateX(20px)}
+.rbtn{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--text);font-size:.95rem;padding:13px 14px;cursor:pointer}
+.rbtn:last-child{border-bottom:0}
+.rbtn.danger{color:var(--accent)}
+.rbtn.arm,.rbtn.arm small{background:var(--accent);color:#fff}
+.gt{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;background:rgba(0,0,0,.84);color:#fff;padding:8px 18px;border-radius:22px;font-size:.92rem;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.gt.show{opacity:1}
+.pv.audio video{opacity:0}
+.cover{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:80px 24px 170px;text-align:center;background:radial-gradient(circle at 50% 35%,#2e1b1e,#000 72%);pointer-events:none}
+.pv.audio .cover{display:flex}
+.art{width:min(62vw,300px);aspect-ratio:1;border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-size:4rem;color:#fff}
+.cover .ct{font-size:1.1rem;font-weight:600;max-width:92%;word-break:break-word}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:18px;padding:6px 14px;font:inherit;font-size:.85rem;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.fbar{display:none;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;font-size:.85rem;color:var(--muted)}
+.fbar.show{display:flex}
+.fbar .btn{padding:5px 12px;font-size:.82rem}
+.empty .btn{margin-top:10px}
+</style>
+</head>
+<body>
+
+<div class="lib" id="lib">
+  <header class="ab">
+    <h1>🎬 ভিডিও প্লেয়ার</h1>
+    <div><button class="ic" id="theme" title="থিম">🌓</button><button class="ic" id="dirBtn" title="ফোল্ডার থেকে যোগ করুন">📂</button><button class="ic" id="setBtn" title="সেটিংস">⚙</button></div>
+  </header>
+  <div class="wrap">
+    <div class="fbar" id="fbar"></div>
+    <input class="search" id="q" placeholder="🔍 লাইব্রেরিতে খুঁজুন">
+    <div class="chips" id="chips"></div>
+    <div class="acts" id="acts">
+      <button class="btn primary" id="playAll">▶ সব চালান</button>
+      <button class="btn" id="shufAll">🔀 শাফল</button>
+      <button class="btn" id="scanBtn">↻ স্ক্যান</button>
+      <button class="btn" id="clear">🗑 মুছুন</button>
+    </div>
+    <ul id="list"></ul>
+  </div>
+</div>
+
+<button class="fab" id="fab" title="ভিডিও যোগ করুন">＋</button>
+
+<div class="mini" id="mini">
+  <div class="th" id="mth"></div>
+  <div class="mt"><div class="t" id="mt"></div><div class="s">চলছে · খুলতে ট্যাপ করুন</div></div>
+  <button class="ic" id="mpp">▶</button>
+  <button class="ic" id="mnext">⏭</button>
+  <div class="mprog" id="mprog"></div>
+</div>
+
+<section class="pv" id="pv">
+  <div class="stage" id="stage">
+    <video id="v" playsinline></video>
+    <div class="cover"><div class="art" id="art"></div><div class="ct" id="ctt"></div></div>
+    <div class="toast" id="toast"></div>
+    <div class="panel" id="panel">
+      <h4>সাবটাইটেল</h4>
+      <button class="btn" id="subLoad">📄 সাবটাইটেল ফাইল যোগ করুন (.srt / .vtt)</button>
+      <label>সাইজ <select id="subSize"><option value="0.9">ছোট</option><option value="1.2" selected>মাঝারি</option><option value="1.6">বড়</option><option value="2.1">খুব বড়</option></select></label>
+      <label>রং <select id="subCol"><option value="#ffffff">সাদা</option><option value="#ffd60a">হলুদ</option><option value="#5ee6a8">সবুজ</option></select></label>
+      <label>সিঙ্ক <input type="range" id="subOff" min="-10" max="10" step="0.5" value="0"><b id="subOffV">0s</b></label>
+      <h4>ছবি</h4>
+      <label>ব্রাইটনেস <input type="range" id="fB" min="20" max="200" value="100"></label>
+      <label>কনট্রাস্ট <input type="range" id="fC" min="50" max="150" value="100"></label>
+      <label>স্যাচুরেশন <input type="range" id="fS" min="0" max="200" value="100"></label>
+      <label>ফিট <select id="fit"><option value="contain">স্বাভাবিক</option><option value="cover">ক্রপ</option><option value="fill">স্ট্রেচ</option></select></label>
+      <h4>অডিও ও টাইমার</h4>
+      <label>ভলিউম বুস্ট <input type="range" id="boost" min="100" max="300" step="25" value="100"><b id="boostV">100%</b></label>
+      <label>স্লিপ টাইমার <select id="sleep"><option value="0">বন্ধ</option><option value="15">১৫ মিনিট</option><option value="30">৩০ মিনিট</option><option value="60">১ ঘণ্টা</option></select></label>
+      <button class="btn" id="reset">↺ প্লেয়ার রিসেট (সব ঠিক করুন)</button>
+    </div>
+  </div>
+  <div class="top" id="top">
+    <button class="ic back" id="back" title="ফিরে যান (Esc)">←</button>
+    <div class="ttl" id="title">কোনো ভিডিও বাছা হয়নি</div>
+    <button class="ic" id="rstTop" title="প্লেয়ার রিসেট">↺</button>
+    <button class="ic" id="cfg" title="প্লেয়ার সেটিংস">⚙</button>
+  </div>
+  <div class="bar" id="bar">
+    <div class="seek"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0"><span id="dur">0:00</span></div>
+    <div class="row">
+      <button class="ib big" id="prev" title="আগের (P)">⏮</button>
+      <button class="ib big" id="pp" title="প্লে/পজ (Space)">▶</button>
+      <button class="ib big" id="next" title="পরের ভিডিও (N)">⏭</button>
+      <button class="ib" id="mute" title="মিউট (M)">🔊</button>
+      <input type="range" id="vol" min="0" max="1" step="0.05" value="1">
+      <span class="sp"></span>
+      <select id="speed" title="স্পিড"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select>
+      <button class="ib on" id="subTog" title="সাবটাইটেল (C)">CC</button>
+      <button class="ib" id="ab" title="A-B লুপ (A)">A-B</button>
+      <button class="ib" id="shuf" title="শাফল">🔀</button>
+      <button class="ib" id="rep" title="রিপিট">🔁</button>
+      <button class="ib" id="pip" title="পিকচার-ইন-পিকচার">⧉</button>
+      <button class="ib" id="snap" title="স্ক্রিনশট কপি">📸</button>
+      <button class="ib" id="aud" title="শুধু অডিও মোড (স্ক্রিন না দেখে শুনুন)">🎧</button>
+      <button class="ib" id="fs" title="ফুলস্ক্রিন (F)">⛶</button>
+    </div>
+  </div>
+</section>
+
+<section class="sv" id="sv">
+  <header class="ab"><button class="ic back" id="sback" title="ফিরে যান">←</button><h1>সেটিংস</h1></header>
+  <div class="set">
+    <h3>চালানো</h3>
+    <div class="grp">
+      <div class="rw"><div>স্ক্রিন বন্ধ থাকলেও চলবে<small>লক-স্ক্রিন বা নোটিফিকেশন থেকে কন্ট্রোল করা যাবে</small></div><input type="checkbox" class="sw" id="sBg"></div>
+      <div class="rw"><div>চলার সময় স্ক্রিন জেগে থাকবে<small>অটো-লক হবে না</small></div><input type="checkbox" class="sw" id="sWake"></div>
+      <div class="rw"><div>আগের জায়গা মনে রাখা</div><input type="checkbox" class="sw" id="sRes"></div>
+      <div class="rw"><div>ডিফল্ট স্পিড</div><select id="sSpeed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></div>
+      <div class="rw"><div>ডাবল-ট্যাপে আগে-পিছে<small>এবং J / L কী</small></div><select id="sSkip"><option value="5">৫ সেকেন্ড</option><option value="10">১০ সেকেন্ড</option><option value="15">১৫ সেকেন্ড</option><option value="30">৩০ সেকেন্ড</option></select></div>
+    </div>
+    <h3>টাচ</h3>
+    <div class="grp"><div class="rw"><div>স্ক্রিন টানা জেসচার<small>ডানে-বামে: আগে-পিছে · ডান পাশে ওপর-নিচে: ভলিউম · বাম পাশে: আলো</small></div><input type="checkbox" class="sw" id="sGest"></div></div>
+    <h3>চেহারা</h3>
+    <div class="grp"><div class="rw"><div>থিম</div><select id="sTheme"><option value="auto">ডিভাইস অনুযায়ী</option><option value="light">লাইট</option><option value="dark">ডার্ক</option></select></div></div>
+    <h3>রিসেট</h3>
+    <div class="grp">
+      <button class="rbtn" id="rPlayer">↺ প্লেয়ার রিসেট<small>ফিল্টার, সাবটাইটেল, স্পিড, বুস্ট, টাইমার, শাফল/রিপিট আগের অবস্থায়</small></button>
+      <button class="rbtn" id="rSet">↺ সেটিংস রিসেট<small>এই পাতার সব সেটিংস ডিফল্টে ফিরবে</small></button>
+      <button class="rbtn danger" id="rAll">⚠ সব কিছু রিসেট<small>লাইব্রেরি, সংরক্ষিত জায়গা ও সব সেটিংস মুছে যাবে (ফাইল ডিভাইসেই থাকবে)</small></button>
+    </div>
+  </div>
+</section>
+<div class="gt" id="gt"></div>
+
+<input type="file" id="vidIn" accept="video/*,.mkv,.srt,.vtt" multiple hidden>
+<input type="file" id="subIn" accept=".srt,.vtt" hidden>
+<input type="file" id="dirIn" webkitdirectory multiple hidden>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var v=$('v'),pv=$('pv'),stg=$('stage'),panel=$('panel'),list=[],idx=-1,shuffle=false,repeat=0,seeking=false,subOn=true,
+      toastT,filt='',dragI=-1,off=0,A=null,B=null,idleT,sleepT,ac,gain,lastSave=0;
+  var bn='০১২৩৪৫৬৭৮৯';
+  function bnum(n){return String(n).replace(/\d/g,function(d){return bn[d]})}
+  function fmt(s){if(!isFinite(s))return '0:00';s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(c).padStart(2,'0')}
+  function toast(t){$('toast').classList.remove('show');$('gt').classList.remove('show');var e=pv.classList.contains('open')?$('toast'):$('gt');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){e.classList.remove('show')},1100)}
+  function isVid(f){return /^video\//.test(f.type)||/\.(mp4|webm|mkv|mov|m4v|ogv|avi|3gp)$/i.test(f.name)}
+  function isSub(f){return /\.(srt|vtt)$/i.test(f.name)}
+  function base(f){return f.name.replace(/\.[^.]+$/,'')}
+  function ls(k,val){try{if(val===undefined)return localStorage.getItem(k);localStorage.setItem(k,val)}catch(e){}return null}
+
+  /* ===== নেভিগেশন: লাইব্রেরি ⇄ প্লেয়ার ===== */
+  function openPlayer(){
+    if(idx<0)return;
+    pv.classList.add('open');wake();
+    try{if(location.hash!=='#player')location.hash='player'}catch(e){}
+  }
+  function closePlayer(){
+    panel.classList.remove('open');$('cfg').classList.remove('on');
+    pv.classList.remove('open');
+    try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
+    try{if(location.hash==='#player')history.back()}catch(e){}
+  }
+  window.addEventListener('hashchange',function(){
+    var open=pv.classList.contains('open');
+    if(location.hash!=='#player'&&open){pv.classList.remove('open');panel.classList.remove('open')}
+    else if(location.hash==='#player'&&!open&&idx>=0){pv.classList.add('open');wake()}
+  });
+  try{if(location.hash==='#player')history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  $('back').onclick=closePlayer;
+  $('mini').onclick=function(e){if(e.target.closest('button'))return;openPlayer()};
+  $('mpp').onclick=function(){toggle()};
+  $('mnext').onclick=function(){go(1)};
+
+  /* ===== ফাইল যোগ ===== */
+  function addFiles(files,quiet){var made=[];
+    files.forEach(function(f){var key=fkey(f);if(keys[key]){made.push(null);return}keys[key]=1;var it={name:base(f),url:URL.createObjectURL(f),sub:null,dur:0,th:null,folder:dirOf(f),key:key};list.push(it);made.push(it);thumb(it)});
+    if(idx<0&&!quiet&&list.length)play(0,true);else render();return made;
+  }
+  function addFolder(files,quiet){
+    files=Array.prototype.slice.call(files).sort(function(a,b){return (dirOf(a)+'/'+a.name).localeCompare(dirOf(b)+'/'+b.name,undefined,{numeric:true})});
+    var vids=files.filter(isVid),subs={};
+    files.forEach(function(f){if(isSub(f))subs[dirOf(f)+'/'+base(f).toLowerCase()]=f});
+    if(!vids.length){var s0=files.filter(isSub)[0];if(s0&&idx>=0)loadSub(s0);else if(!quiet)toast('কোনো ভিডিও ফাইল পাওয়া যায়নি');return}
+    var made;
+    made=addFiles(vids,quiet);
+    vids.forEach(function(f,k){
+      var s=subs[dirOf(f)+'/'+base(f).toLowerCase()],it=made[k];
+      if(!s||!it)return;
+      s.text().then(function(t){it.sub=URL.createObjectURL(new Blob([srt2vtt(t)],{type:'text/vtt'}));if(list[idx]===it)applySub();render()});
+    });
+  }
+  $('fab').onclick=function(){$('vidIn').click()};
+  $('dirBtn').onclick=function(){$('dirIn').click()};
+  $('vidIn').onchange=$('dirIn').onchange=function(e){addFolder(e.target.files);e.target.value=''};
+  ['dragenter','dragover'].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault()})});
+  document.addEventListener('drop',function(e){e.preventDefault();var f=e.dataTransfer&&e.dataTransfer.files;if(f&&f.length)addFolder(f)});
+
+  /* থাম্বনেইল ও সময়কাল (একটার পর একটা) */
+  var tq=[],tb=false;
+  function thumb(it){tq.push(it);if(!tb)nextT()}
+  function nextT(){
+    var it=tq.shift();if(!it){tb=false;return}tb=true;
+    var t=document.createElement('video');t.preload='metadata';t.muted=true;
+    function done(){t.onloadedmetadata=t.onseeked=t.onerror=null;t.removeAttribute('src');t.load();render();nextT()}
+    t.onloadedmetadata=function(){it.dur=t.duration;t.currentTime=Math.min(2,t.duration*.1)};
+    t.onseeked=function(){try{var c=document.createElement('canvas');c.width=160;c.height=90;c.getContext('2d').drawImage(t,0,0,160,90);it.th=c.toDataURL('image/jpeg',.6)}catch(e){}done()};
+    t.onerror=done;t.src=it.url;
+  }
+
+  /* ===== প্লে ===== */
+  function play(i,open){
+    if(i<0||i>=list.length)return;
+    idx=i;v.src=list[i].url;v.playbackRate=+$('speed').value;
+    v.play().catch(function(){});
+    applySub();$('title').textContent=list[i].name;render();
+    if(open)openPlayer();
+  }
+  function nextIdx(dir){
+    if(!list.length)return -1;
+    if(shuffle&&dir>0&&list.length>1){var r;do{r=Math.floor(Math.random()*list.length)}while(r===idx);return r}
+    var n=idx+dir;
+    if(n>=list.length)return repeat===1?0:-1;
+    if(n<0)return 0;
+    return n;
+  }
+  function go(dir){var n=nextIdx(dir);if(n>=0)play(n);else toast(dir>0?'এটাই শেষ ভিডিও — আরও পেতে ফোল্ডার যুক্ত করুন':'এটাই প্রথম ভিডিও')}
+  function remove(i){
+    delete keys[list[i].key];URL.revokeObjectURL(list[i].url);if(list[i].sub)URL.revokeObjectURL(list[i].sub);
+    list.splice(i,1);
+    if(i===idx){
+      if(list.length){play(Math.min(i,list.length-1))}
+      else{idx=-1;v.removeAttribute('src');v.load();closePlayer();render()}
+    }else{if(i<idx)idx--;render()}
+  }
+  $('clear').onclick=function(){while(list.length)remove(0)};
+  $('playAll').onclick=function(){if(list.length)play(0,true)};
+  $('shufAll').onclick=function(){if(!list.length)return;setShuf(true);play(Math.floor(Math.random()*list.length),true)};
+
+  /* ===== লাইব্রেরি রেন্ডার ===== */
+  function render(){
+    var ul=$('list');ul.innerHTML='';
+    var has=list.length>0;
+    document.body.classList.toggle('hasmini',idx>=0);
+    $('acts').style.display=has?'flex':'none';$('q').style.display=has?'block':'none';
+    if(!has){ul.innerHTML='<div class="empty"><div class="big">🎬</div><p><b>লাইব্রেরি খালি</b></p><p>নিচের ＋ বোতামে ভিডিও যোগ করুন<br>অথবা ফাইল এখানে ছেড়ে দিন</p></div>';updMini();return}
+    list.forEach(function(it,i){
+      if(fsel!=null&&it.folder!==fsel)return;if(filt&&it.name.toLowerCase().indexOf(filt)<0)return;
+      var li=document.createElement('li');if(i===idx)li.className='cur';
+      li.draggable=true;
+      li.innerHTML='<div class="th"><span class="ch"></span><span class="d"></span></div><div class="mt"><div class="t"></div><div class="s"></div></div><button class="x" title="মুছুন">✕</button>';
+      var th=li.querySelector('.th'),h=0;
+      for(var c=0;c<it.name.length;c++)h=(h*31+it.name.charCodeAt(c))%360;
+      if(it.th)th.style.backgroundImage='url('+it.th+')';
+      else{th.style.background='linear-gradient(135deg,hsl('+h+',60%,38%),hsl('+(h+40)%360+',60%,22%))';li.querySelector('.ch').textContent=it.name.charAt(0).toUpperCase()}
+      if(it.dur)li.querySelector('.d').textContent=fmt(it.dur);else li.querySelector('.d').remove();
+      if(i===idx){var o=document.createElement('div');o.className='pl';o.innerHTML='<div class="eq"><i></i><i></i><i></i></div>';th.appendChild(o)}
+      li.querySelector('.t').textContent=it.name;
+      li.querySelector('.s').textContent=it.sub?'CC · সাবটাইটেল সহ':'ভিডিও';
+      li.onclick=function(){if(i===idx)openPlayer();else play(i,true)};
+      li.querySelector('.x').onclick=function(e){e.stopPropagation();remove(i)};
+      li.ondragstart=function(e){dragI=i;e.dataTransfer.setData('text/plain','');li.classList.add('drag')};
+      li.ondragend=function(){dragI=-1;li.classList.remove('drag')};
+      li.ondragover=function(e){if(dragI>=0){e.preventDefault();li.classList.add('ov')}};
+      li.ondragleave=function(){li.classList.remove('ov')};
+      li.ondrop=function(e){if(dragI<0)return;e.preventDefault();e.stopPropagation();var m=list.splice(dragI,1)[0];list.splice(i,0,m);
+        if(idx===dragI)idx=i;else if(dragI<idx&&i>=idx)idx--;else if(dragI>idx&&i<=idx)idx++;
+        dragI=-1;render()};
+      ul.appendChild(li);
+    });
+    updMini();
+  }
+  $('q').oninput=function(){filt=this.value.toLowerCase();render()};
+  function updMini(){
+    if(idx<0)return;var it=list[idx];
+    $('mt').textContent=it.name;$('mpp').textContent=v.paused?'▶':'⏸';
+    $('mth').style.background=it.th?'url('+it.th+') center/cover':'linear-gradient(135deg,#e5484d,#7a1f23)';
+  }
+
+  /* ===== সাবটাইটেল ===== */
+  function srt2vtt(t){t=t.replace(/^\uFEFF/,'').replace(/\r+/g,'');if(/^WEBVTT/.test(t))return t;return 'WEBVTT\n\n'+t.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,'$1.$2')}
+  function applySub(){
+    Array.prototype.slice.call(v.querySelectorAll('track')).forEach(function(t){t.remove()});
+    if(idx<0||!list[idx].sub)return;
+    var tr=document.createElement('track');
+    tr.kind='subtitles';tr.label='সাবটাইটেল';tr.srclang='bn';tr.src=list[idx].sub;tr.default=true;
+    v.appendChild(tr);
+    tr.addEventListener('load',function(){tr.track.mode=subOn?'showing':'hidden';applyOff()});
+    tr.track.mode=subOn?'showing':'hidden';
+  }
+  function setSubOn(on){subOn=on;$('subTog').classList.toggle('on',on);for(var i=0;i<v.textTracks.length;i++)v.textTracks[i].mode=on?'showing':'hidden'}
+  function loadSub(f){
+    f.text().then(function(txt){
+      if(idx<0)return;
+      if(list[idx].sub)URL.revokeObjectURL(list[idx].sub);
+      list[idx].sub=URL.createObjectURL(new Blob([srt2vtt(txt)],{type:'text/vtt'}));
+      subOn=true;applySub();setSubOn(true);render();toast('সাবটাইটেল যোগ হয়েছে');
+    });
+  }
+  $('subLoad').onclick=function(){if(idx<0){toast('আগে ভিডিও যোগ করুন');return}$('subIn').click()};
+  $('subIn').onchange=function(e){var f=e.target.files[0];e.target.value='';if(f)loadSub(f)};
+  $('subTog').onclick=function(){setSubOn(!subOn);toast(subOn?'সাবটাইটেল চালু':'সাবটাইটেল বন্ধ')};
+  var cst=document.createElement('style');document.head.appendChild(cst);
+  function cueStyle(){cst.textContent='video::cue{font-size:'+$('subSize').value+'em;color:'+$('subCol').value+';background:rgba(0,0,0,.7)}'}
+  $('subSize').onchange=$('subCol').onchange=cueStyle;cueStyle();
+  function applyOff(){
+    for(var i=0;i<v.textTracks.length;i++){
+      var cs=v.textTracks[i].cues;if(!cs)continue;
+      for(var j=0;j<cs.length;j++){var c=cs[j];if(c._s===undefined){c._s=c.startTime;c._e=c.endTime}c.startTime=Math.max(0,c._s+off);c.endTime=Math.max(0,c._e+off)}
+    }
+  }
+  $('subOff').oninput=function(){off=+this.value;$('subOffV').textContent=off+'s';applyOff()};
+
+  /* ===== প্লেয়ার কন্ট্রোল ===== */
+  function toggle(){if(idx<0){$('vidIn').click();return}v.paused?v.play():v.pause()}
+  $('pp').onclick=toggle;
+  v.onclick=function(){if(pv.classList.contains('idle'))return;toggle()};
+  v.onplay=v.onpause=function(){
+    $('pp').textContent=v.paused?'▶':'⏸';document.body.classList.toggle('playing',!v.paused);updMini();
+    if(!v.paused&&idx>=0&&'mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:list[idx].name,artist:'ভিডিও প্লেয়ার'})}catch(e){}
+  };
+  $('prev').onclick=function(){if(v.currentTime>3)v.currentTime=0;else go(-1)};
+  $('next').onclick=function(){go(1)};
+  v.onended=function(){
+    if(repeat===2){v.currentTime=0;v.play();return}
+    var n=nextIdx(1);if(n>=0)play(n);
+  };
+  v.ontimeupdate=function(){
+    $('cur').textContent=fmt(v.currentTime);
+    if(v.duration){
+      if(!seeking)$('seek').value=v.currentTime/v.duration*1000;
+      $('mprog').style.width=(v.currentTime/v.duration*100)+'%';
+    }
+    if(B!==null&&v.currentTime>=B)v.currentTime=A;
+    if(S.resume&&idx>=0&&v.duration&&Date.now()-lastSave>2000){lastSave=Date.now();ls('vp:'+list[idx].name+':'+Math.round(v.duration),v.currentTime)}
+  };
+  v.onloadedmetadata=function(){
+    $('dur').textContent=fmt(v.duration);
+    if(idx<0)return;
+    $('title').textContent=list[idx].name+' · '+v.videoWidth+'×'+v.videoHeight;
+    var p=parseFloat(ls('vp:'+list[idx].name+':'+Math.round(v.duration)));
+    if(S.resume&&p>5&&p<v.duration-10){v.currentTime=p;toast('আগের জায়গা থেকে চালু হলো')}
+  };
+  v.onloadstart=function(){A=B=null;$('ab').classList.remove('on');$('ab').textContent='A-B';off=0;$('subOff').value=0;$('subOffV').textContent='0s'};
+  v.onerror=function(){if(idx>=0)toast('এই ফরম্যাট ব্রাউজারে চলছে না')};
+  $('seek').oninput=function(){seeking=true;if(v.duration)v.currentTime=this.value/1000*v.duration};
+  $('seek').onchange=function(){seeking=false};
+  $('seek').onmousemove=function(e){var r=this.getBoundingClientRect();if(v.duration)this.title=fmt((e.clientX-r.left)/r.width*v.duration)};
+  function setVol(x){v.volume=Math.max(0,Math.min(1,x));v.muted=v.volume===0;$('vol').value=v.volume;icon()}
+  function icon(){$('mute').textContent=(v.muted||v.volume===0)?'🔇':v.volume<.5?'🔉':'🔊'}
+  $('vol').oninput=function(){setVol(+this.value)};
+  $('mute').onclick=function(){v.muted=!v.muted;icon();toast(v.muted?'মিউট':'আনমিউট')};
+  $('speed').onchange=function(){v.playbackRate=+this.value;toast('স্পিড '+this.value+'×')};
+  function stepSpeed(d){var s=$('speed'),i=Math.max(0,Math.min(s.options.length-1,s.selectedIndex+d));s.selectedIndex=i;s.onchange()}
+  function setShuf(on){shuffle=on;$('shuf').classList.toggle('on',on)}
+  $('shuf').onclick=function(){setShuf(!shuffle);toast(shuffle?'শাফল চালু':'শাফল বন্ধ')};
+  $('rep').onclick=function(){repeat=(repeat+1)%3;this.classList.toggle('on',repeat>0);this.textContent=repeat===2?'🔂':'🔁';toast(['রিপিট বন্ধ','প্লেলিস্ট রিপিট','একটি ভিডিও রিপিট'][repeat])};
+  function fs(){if(document.fullscreenElement)document.exitFullscreen();else if(pv.requestFullscreen)pv.requestFullscreen()}
+  $('fs').onclick=fs;
+  $('pip').onclick=function(){
+    if(!document.pictureInPictureEnabled){toast('PiP সাপোর্ট নেই');return}
+    if(document.pictureInPictureElement)document.exitPictureInPicture();else if(idx>=0)v.requestPictureInPicture().catch(function(){});
+  };
+  $('ab').onclick=function(){
+    if(idx<0)return;
+    if(A===null){A=v.currentTime;this.textContent='A→';this.classList.add('on');toast('A পয়েন্ট সেট')}
+    else if(B===null){if(v.currentTime<=A)return;B=v.currentTime;this.textContent='A↔B';toast('লুপ চালু')}
+    else{A=B=null;this.textContent='A-B';this.classList.remove('on');toast('লুপ বন্ধ')}
+  };
+  $('snap').onclick=function(){
+    if(idx<0||!v.videoWidth)return;
+    var c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+    c.toBlob(function(b){
+      try{navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(function(){toast('স্ক্রিনশট কপি হয়েছে')},function(){toast('কপি করা যায়নি')})}
+      catch(e){toast('কপি করা যায়নি')}
+    });
+  };
+
+  /* ===== সেটিংস প্যানেল ===== */
+  $('cfg').onclick=function(){panel.classList.toggle('open');this.classList.toggle('on');wake()};
+  function applyFlt(){v.style.filter='brightness('+$('fB').value+'%) contrast('+$('fC').value+'%) saturate('+$('fS').value+'%)'}
+  ['fB','fC','fS'].forEach(function(id){$(id).oninput=applyFlt});
+  $('fit').onchange=function(){v.style.objectFit=this.value};
+  $('reset').onclick=function(){
+    ['fB','fC','fS'].forEach(function(i){$(i).value=100});applyFlt();
+    $('fit').value='contain';v.style.objectFit='contain';
+    $('subOff').value=0;off=0;$('subOffV').textContent='0s';applyOff();
+    $('subSize').value='1.2';$('subCol').value='#ffffff';cueStyle();
+  };
+  $('boost').oninput=function(){
+    try{
+      if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();gain=ac.createGain();ac.createMediaElementSource(v).connect(gain);gain.connect(ac.destination)}
+      ac.resume();gain.gain.value=this.value/100;$('boostV').textContent=this.value+'%';
+    }catch(e){toast('এই ব্রাউজারে বুস্ট চলছে না')}
+  };
+  $('sleep').onchange=function(){
+    clearTimeout(sleepT);var m=+this.value;
+    if(m){sleepT=setTimeout(function(){v.pause();$('sleep').value=0;toast('স্লিপ টাইমার: পজ করা হলো')},m*60000);toast(bnum(m)+' মিনিট পরে পজ হবে')}
+  };
+  $('theme').onclick=function(){
+    var r=document.documentElement,cur=r.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+    r.dataset.theme=cur==='dark'?'light':'dark';
+  };
+
+  /* ===== অটো-হাইড ===== */
+  function wake(){
+    pv.classList.remove('idle');clearTimeout(idleT);
+    idleT=setTimeout(function(){if(!v.paused&&!panel.classList.contains('open'))pv.classList.add('idle')},2800);
+  }
+  ['mousemove','touchstart','click'].forEach(function(ev){pv.addEventListener(ev,wake)});
+
+  /* ===== স্ক্রিন-টানা জেসচার ===== */
+  var sx=0,sy=0,st0=0,sw=false,tgt=0,supp=0,vm=null,v0=0;
+  function adjust(up){
+    var f=up/stg.clientHeight;
+    if(vm==='a'){setVol(v0+f*1.1);toast('🔊 ভলিউম '+bnum(Math.round(v.volume*100))+'%')}
+    else{var b=Math.max(20,Math.min(200,v0+f*160));$('fB').value=b;applyFlt();toast('☀ উজ্জ্বলতা '+bnum(Math.round(b))+'%')}
+  }
+  stg.addEventListener('touchstart',function(e){
+    if(!S.gest||e.touches.length!==1||idx<0||!v.duration)return;
+    var t=e.touches[0];sx=t.clientX;sy=t.clientY;st0=v.currentTime;sw=false;vm=null;
+  },{passive:true});
+  stg.addEventListener('touchmove',function(e){
+    if(!S.gest||idx<0||!v.duration||e.touches.length!==1)return;
+    var t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(!sw&&!vm){
+      if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.5)sw=true;
+      else if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.5){
+        vm=sx<stg.getBoundingClientRect().left+stg.clientWidth/2?'b':'a';
+        v0=vm==='a'?v.volume:+$('fB').value;sy=t.clientY;
+      }else return;
+    }
+    if(vm){e.preventDefault();adjust(sy-t.clientY);return}
+    e.preventDefault();
+    var span=Math.min(v.duration,180);
+    tgt=Math.max(0,Math.min(v.duration,st0+dx/stg.clientWidth*span));
+    var d=Math.round(tgt-st0);
+    toast(fmt(tgt)+'  ('+(d>=0?'+':'−')+Math.abs(d)+' সে)');
+    $('seek').value=tgt/v.duration*1000;$('cur').textContent=fmt(tgt);
+  },{passive:false});
+  stg.addEventListener('touchend',function(){if(sw){v.currentTime=tgt;sw=false;supp=Date.now()}if(vm){vm=null;supp=Date.now()}});
+  stg.addEventListener('touchcancel',function(){sw=false;vm=null});
+  stg.addEventListener('click',function(e){if(Date.now()-supp<500)e.stopPropagation()},true);
+  v.ondblclick=function(e){
+    var r=v.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
+    if(x<.33){v.currentTime-=10;toast('−১০ সে')}else if(x>.67){v.currentTime+=10;toast('+১০ সে')}else fs();
+  };
+
+  /* ===== লক-স্ক্রিন কন্ট্রোল ===== */
+  if('mediaSession' in navigator){
+    [['play',function(){v.play()}],['pause',function(){v.pause()}],['previoustrack',function(){go(-1)}],['nexttrack',function(){go(1)}],
+     ['seekbackward',function(){v.currentTime-=10}],['seekforward',function(){v.currentTime+=10}]].forEach(function(a){try{navigator.mediaSession.setActionHandler(a[0],a[1])}catch(e){}});
+  }
+
+  /* ===== কীবোর্ড ===== */
+  document.addEventListener('keydown',function(e){
+    wake();
+    if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='range')return;
+    var k=e.key,used=true;
+    if(k==='Escape'){if(panel.classList.contains('open')){panel.classList.remove('open');$('cfg').classList.remove('on')}else if(pv.classList.contains('open'))closePlayer();else used=false}
+    else if(k==='Backspace'&&pv.classList.contains('open'))closePlayer();
+    else if(!pv.classList.contains('open'))used=false;
+    else if(k===' '||k==='k'){if(e.target.tagName==='BUTTON')return;toggle()}
+    else if(k==='ArrowRight'){v.currentTime+=5;toast('+৫ সে')}
+    else if(k==='ArrowLeft'){v.currentTime-=5;toast('−৫ সে')}
+    else if(k==='ArrowUp'){setVol(v.volume+.1);toast('ভলিউম '+bnum(Math.round(v.volume*100))+'%')}
+    else if(k==='ArrowDown'){setVol(v.volume-.1);toast('ভলিউম '+bnum(Math.round(v.volume*100))+'%')}
+    else if(k==='n'||k==='N')go(1);
+    else if(k==='p'||k==='P')go(-1);
+    else if(k==='f'||k==='F')fs();
+    else if(k==='m'||k==='M')$('mute').click();
+    else if(k==='c'||k==='C')$('subTog').click();
+    else if(k==='a'||k==='A')$('ab').click();
+    else if(k==='j'||k==='J')v.currentTime-=S.skip;
+    else if(k==='l'||k==='L')v.currentTime+=S.skip;
+    else if(k==='>')stepSpeed(1);
+    else if(k==='<')stepSpeed(-1);
+    else if(k===','&&v.paused)v.currentTime-=1/30;
+    else if(k==='.'&&v.paused)v.currentTime+=1/30;
+    else if(/^[0-9]$/.test(k)){if(v.duration)v.currentTime=v.duration*k/10}
+    else used=false;
+    if(used)e.preventDefault();
+  });
+
+  /* ===== সেটিংস ===== */
+  var S={theme:'auto',speed:1,skip:10,resume:true,gest:true,bg:true,wake:false};
+  var DEF=JSON.stringify(S),sv=$('sv'),wantPlay=false,wl=null,lastPos=0;
+  try{var x0=JSON.parse(ls('vp:settings'));if(x0)for(var k0 in x0)if(k0 in S)S[k0]=x0[k0]}catch(e){}
+  function saveS(){ls('vp:settings',JSON.stringify(S))}
+  function applyS(){
+    $('sBg').checked=S.bg;$('sWake').checked=S.wake;$('sRes').checked=S.resume;$('sGest').checked=S.gest;
+    $('sSpeed').value=S.speed;$('sSkip').value=S.skip;$('sTheme').value=S.theme;
+    var r=document.documentElement;if(S.theme==='auto')delete r.dataset.theme;else r.dataset.theme=S.theme;
+    wakeLock();
+  }
+  function openSettings(){sv.classList.add('open');try{location.hash='settings'}catch(e){}}
+  function closeSettings(){sv.classList.remove('open');try{if(location.hash==='#settings')history.back()}catch(e){}}
+  window.addEventListener('hashchange',function(){
+    var o=sv.classList.contains('open');
+    if(location.hash!=='#settings'&&o)sv.classList.remove('open');
+    else if(location.hash==='#settings'&&!o)sv.classList.add('open');
+  });
+  $('setBtn').onclick=openSettings;$('sback').onclick=closeSettings;
+  function bindSw(id,key,fn){$(id).onchange=function(){S[key]=this.checked;saveS();if(fn)fn()}}
+  bindSw('sBg','bg');bindSw('sWake','wake',function(){wakeLock()});bindSw('sRes','resume');bindSw('sGest','gest');
+  $('sSpeed').onchange=function(){S.speed=+this.value;saveS();$('speed').value=S.speed;v.playbackRate=S.speed;toast('ডিফল্ট স্পিড '+this.value+'×')};
+  $('sSkip').onchange=function(){S.skip=+this.value;saveS()};
+  $('sTheme').onchange=function(){S.theme=this.value;saveS();applyS()};
+  $('theme').onclick=function(){
+    var r=document.documentElement,cur=r.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+    S.theme=cur==='dark'?'light':'dark';saveS();applyS();
+  };
+
+  /* ===== রিসেট ===== */
+  function resetPlayer(){
+    ['fB','fC','fS'].forEach(function(i){$(i).value=100});applyFlt();
+    $('fit').value='contain';v.style.objectFit='contain';
+    off=0;$('subOff').value=0;$('subOffV').textContent='0s';applyOff();
+    $('subSize').value='1.2';$('subCol').value='#ffffff';cueStyle();setSubOn(true);
+    $('speed').value=S.speed;v.playbackRate=S.speed;
+    $('boost').value=100;$('boostV').textContent='100%';if(gain)gain.gain.value=1;
+    clearTimeout(sleepT);$('sleep').value=0;
+    A=B=null;$('ab').classList.remove('on');$('ab').textContent='A-B';
+    setShuf(false);repeat=0;$('rep').classList.remove('on');$('rep').textContent='🔁';
+    v.muted=false;setVol(1);
+    pv.classList.remove('audio');$('aud').classList.remove('on');
+    toast('প্লেয়ার রিসেট হয়েছে');
+  }
+  function resetSettings(){
+    S=JSON.parse(DEF);
+    try{localStorage.removeItem('vp:settings')}catch(e){}
+    applyS();$('speed').value=S.speed;v.playbackRate=S.speed;toast('সেটিংস রিসেট হয়েছে');
+  }
+  function resetAll(){
+    resetPlayer();
+    idx=-1;v.removeAttribute('src');v.load();
+    while(list.length)remove(0);
+    filt='';$('q').value='';
+    try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('vp:')===0)localStorage.removeItem(k)})}catch(e){}
+    S=JSON.parse(DEF);applyS();$('speed').value=S.speed;
+    forgetFolders();closePlayer();closeSettings();render();toast('সব কিছু রিসেট হয়েছে');
+  }
+  function arm(btn,fn){
+    var orig=btn.innerHTML;
+    btn.onclick=function(){
+      if(btn.classList.contains('arm')){clearTimeout(btn._t);btn.classList.remove('arm');btn.innerHTML=orig;fn();return}
+      btn.classList.add('arm');btn.innerHTML='⚠ নিশ্চিত? আবার ট্যাপ করুন';
+      btn._t=setTimeout(function(){btn.classList.remove('arm');btn.innerHTML=orig},4000);
+    };
+  }
+  $('reset').onclick=$('rstTop').onclick=$('rPlayer').onclick=resetPlayer;
+  arm($('rSet'),resetSettings);
+  arm($('rAll'),resetAll);
+
+  /* ===== স্ক্রিন বন্ধ থাকলেও চালু ===== */
+  try{navigator.audioSession.type='playback'}catch(e){}
+  var _pause=v.pause.bind(v);
+  v.pause=function(){wantPlay=false;_pause()};
+  v.addEventListener('play',function(){wantPlay=true});
+  v.addEventListener('pause',function(){
+    if(S.bg&&wantPlay&&document.hidden&&!v.ended&&idx>=0)
+      setTimeout(function(){if(document.hidden&&wantPlay&&v.paused)v.play().catch(function(){})},80);
+  });
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){
+      if(!S.bg&&!v.paused)v.pause();
+      else if(S.bg&&wantPlay&&v.paused&&idx>=0)v.play().catch(function(){});
+    }else wakeLock();
+  });
+  function wakeLock(){
+    try{
+      if(S.wake&&!v.paused&&navigator.wakeLock&&!wl){navigator.wakeLock.request('screen').then(function(l){wl=l;l.addEventListener('release',function(){wl=null})}).catch(function(){})}
+      else if((!S.wake||v.paused)&&wl){wl.release();wl=null}
+    }catch(e){}
+  }
+  v.addEventListener('play',wakeLock);v.addEventListener('pause',wakeLock);
+
+  /* লক-স্ক্রিন: কভার আর্ট, অবস্থা, সিক বার */
+  function setMeta(){
+    if(idx<0||!('mediaSession' in navigator))return;var it=list[idx];
+    try{navigator.mediaSession.metadata=new MediaMetadata({title:it.name,artist:'ভিডিও প্লেয়ার',artwork:it.th?[{src:it.th,sizes:'160x90',type:'image/jpeg'}]:[]})}catch(e){}
+  }
+  v.addEventListener('play',function(){setMeta();try{navigator.mediaSession.playbackState='playing'}catch(e){}});
+  v.addEventListener('pause',function(){try{navigator.mediaSession.playbackState='paused'}catch(e){}});
+  v.addEventListener('loadstart',setMeta);
+  v.addEventListener('timeupdate',function(){
+    if(Date.now()-lastPos<1000||!isFinite(v.duration))return;lastPos=Date.now();
+    try{navigator.mediaSession.setPositionState({duration:v.duration,position:Math.min(v.currentTime,v.duration),playbackRate:v.playbackRate||1})}catch(e){}
+  });
+
+  /* ===== শুধু অডিও মোড (কভার আর্ট স্ক্রিন) ===== */
+  function updCover(){
+    if(idx<0)return;var it=list[idx];
+    $('ctt').textContent=it.name;
+    var a=$('art');a.style.background=it.th?'url('+it.th+') center/cover':'linear-gradient(135deg,#e5484d,#7a1f23)';a.textContent=it.th?'':'🎵';
+  }
+  var _um=updMini;updMini=function(){_um();updCover()};
+  $('aud').onclick=function(){
+    pv.classList.toggle('audio');var on=pv.classList.contains('audio');this.classList.toggle('on',on);
+    toast(on?'অডিও মোড চালু':'ভিডিও মোড');
+  };
+
+  /* ডাবল-ট্যাপের স্কিপ সময় সেটিংস থেকে */
+  v.ondblclick=function(e){
+    var r=v.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
+    if(x<.33){v.currentTime-=S.skip;toast('−'+bnum(S.skip)+' সে')}else if(x>.67){v.currentTime+=S.skip;toast('+'+bnum(S.skip)+' সে')}else fs();
+  };
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sv.classList.contains('open'))closeSettings()});
+
+  applyS();$('speed').value=S.speed;v.playbackRate=S.speed;
+  /* ===== ফোল্ডার মনে রাখা ও অটো-স্ক্যান ===== */
+  var keys={},hs=[],fsel=null,scanning=false,warned=false,VEXT=/\.(mp4|webm|mkv|mov|m4v|ogv|avi|3gp)$/i;
+  function fkey(f){return (f.__dir||f.webkitRelativePath||'')+'|'+f.name+'|'+f.size+'|'+f.lastModified}
+  function dirOf(f){if(f.__dir!==undefined)return f.__dir;var p=f.webkitRelativePath;return p?p.split('/').slice(0,-1).join('/'):''}
+
+  function idb(){return new Promise(function(res,rej){var r=indexedDB.open('vp-folders',1);r.onupgradeneeded=function(){r.result.createObjectStore('h',{keyPath:'id'})};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+  function idbOp(mode,fn){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction('h',mode),q=fn(t.objectStore('h'));t.oncomplete=function(){res(q&&q.result)};t.onerror=function(){rej(t.error)}})})}
+  function idbAll(){return idbOp('readonly',function(s){return s.getAll()})}
+  function idbPut(o){return idbOp('readwrite',function(s){return s.put(o)})}
+  function idbDel(id){return idbOp('readwrite',function(s){return s.delete(id)})}
+  function idbClear(){return idbOp('readwrite',function(s){return s.clear()})}
+  function forgetFolders(){hs=[];try{idbClear().catch(function(){})}catch(e){}fsel=null;updFbar()}
+
+  async function walk(dir,path,out){
+    for await(var en of dir.entries()){
+      var name=en[0],h=en[1];
+      if(h.kind==='directory'){if(name.charAt(0)!=='.')await walk(h,path+'/'+name,out)}
+      else if(VEXT.test(name)||isSubName(name))out.push({h:h,path:path,name:name});
+    }
+  }
+  function isSubName(n){return /\.(srt|vtt)$/i.test(n)}
+  async function scan(entries,ask){
+    if(scanning||!entries.length)return;scanning=true;
+    var pend=0,all=[],files=[];
+    for(var i=0;i<entries.length;i++){
+      var e=entries[i];
+      try{
+        var p=await e.h.queryPermission({mode:'read'});
+        if(p!=='granted'&&ask)p=await e.h.requestPermission({mode:'read'});
+        if(p!=='granted'){pend++;continue}
+        if(ask)toast('স্ক্যান চলছে: '+e.name);
+        await walk(e.h,e.name,all);
+      }catch(err){pend++}
+    }
+    for(var j=0;j<all.length;j++){try{var f=await all[j].h.getFile();f.__dir=all[j].path;files.push(f)}catch(err){}}
+    var n0=list.length;
+    if(files.length)addFolder(files,true);
+    var add=list.length-n0;
+    scanning=false;updFbar(pend);
+    if(add||ask)toast(add?bnum(add)+'টি নতুন ভিডিও পাওয়া গেছে':(pend?'অনুমতি পাওয়া যায়নি':'নতুন ভিডিও নেই'));
+  }
+  async function pickFolder(){
+    if(window.showDirectoryPicker){
+      try{
+        var h=await window.showDirectoryPicker({mode:'read'});
+        var o={id:h.name+'|'+Date.now(),name:h.name,h:h};
+        for(var i=0;i<hs.length;i++){try{if(await hs[i].h.isSameEntry(h)){o=hs[i];break}}catch(e){}}
+        if(hs.indexOf(o)<0)hs.push(o);
+        try{await idbPut({id:o.id,name:o.name,h:h})}catch(e){}
+        updFbar();scan([o],true);return;
+      }catch(e){if(e&&e.name==='AbortError')return}
+    }
+    if(!warned){warned=true;toast('এই ব্রাউজারে ফোল্ডার মনে রাখা যায় না, সবগুলো ভিডিও একবারে নেওয়া হবে')}
+    $('dirIn').click();
+  }
+  function updFbar(pend){
+    var b=$('fbar');b.innerHTML='';
+    if(!hs.length){b.classList.remove('show');return}
+    b.classList.add('show');
+    var t=document.createElement('span');t.textContent='সংরক্ষিত ফোল্ডার:';b.appendChild(t);
+    hs.forEach(function(x){
+      var s=document.createElement('span');s.className='chip';s.textContent='📁 '+x.name+' ✕';s.title='এই ফোল্ডার ভুলে যান';
+      s.onclick=function(){hs=hs.filter(function(y){return y!==x});try{idbDel(x.id).catch(function(){})}catch(e){}updFbar();toast('ফোল্ডার সরানো হয়েছে')};
+      b.appendChild(s);
+    });
+    var sc=document.createElement('button');sc.className='btn'+(pend?' primary':'');sc.textContent=pend?'↻ অনুমতি দিয়ে স্ক্যান করুন':'↻ স্ক্যান';
+    sc.onclick=function(){scan(hs,true)};b.appendChild(sc);
+  }
+  $('dirBtn').onclick=pickFolder;
+  $('scanBtn').onclick=function(){if(hs.length)scan(hs,true);else pickFolder()};
+
+  /* ফোল্ডার অনুযায়ী ফিল্টার */
+  function renderChips(){
+    var c=$('chips'),m={},order=[];
+    c.innerHTML='';
+    list.forEach(function(it){var f=it.folder||'';if(!(f in m)){m[f]=0;order.push(f)}m[f]++});
+    if(fsel!=null&&!(fsel in m))fsel=null;
+    if(order.length<2)return;
+    mk('সব ('+bnum(list.length)+')',null);
+    order.forEach(function(f){mk((f?f.split('/').slice(-2).join('/'):'লোকাল ফাইল')+' ('+bnum(m[f])+')',f)});
+    function mk(label,val){var b=document.createElement('button');b.className='chip'+(fsel===val?' on':'');b.textContent=label;b.onclick=function(){fsel=val;render()};c.appendChild(b)}
+  }
+  function emptyBtns(){
+    var em=document.querySelector('#list .empty');if(!em||em.querySelector('button'))return;
+    var b=document.createElement('button');b.className='btn primary';b.textContent='📂 ফোল্ডার বেছে নিন';b.onclick=pickFolder;em.appendChild(b);
+  }
+  var _r=render;render=function(){_r();renderChips();emptyBtns()};
+  $('playAll').onclick=function(){for(var i=0;i<list.length;i++)if(fsel==null||list[i].folder===fsel){play(i,true);return}};
+
+  /* অ্যাপ খোলার সময় সংরক্ষিত ফোল্ডার আবার স্ক্যান */
+  (async function(){
+    try{hs=(await idbAll()||[]).filter(function(x){return x&&x.h})}catch(e){hs=[]}
+    updFbar();
+    if(hs.length)scan(hs,false);
+  })();
+
+  render();
+})();
+</script>
+</body>
+</html>
